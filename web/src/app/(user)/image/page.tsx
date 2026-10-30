@@ -1347,9 +1347,9 @@ export default function ImagePage() {
 
 const quickQualityOptions = [
     { value: "auto", get label() { return t("自动"); } },
-    { value: "high", get label() { return t("高"); } },
-    { value: "medium", get label() { return t("中"); } },
-    { value: "low", get label() { return t("低"); } },
+    { value: "high", get label() { return t("高 · 4K"); } },
+    { value: "medium", get label() { return t("中 · 2K"); } },
+    { value: "low", get label() { return t("低 · 1K"); } },
 ];
 
 function WorkbenchPanel({
