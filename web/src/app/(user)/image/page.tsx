@@ -2449,9 +2449,11 @@ function HistoryLogCard({
                         
                         {t("重试")}
                     </Button>
-                    <Button size="small" icon={<Brush className="size-3.5" />} onClick={() => closeThen(() => onMaskEdit(firstImage))}>
-                        {t("局部重绘")}
-                    </Button>
+                    {firstImage ? (
+                        <Button size="small" icon={<Brush className="size-3.5" />} onClick={() => closeThen(() => onMaskEdit(firstImage))}>
+                            {t("局部重绘")}
+                        </Button>
+                    ) : null}
                     <Button size="small" icon={<FolderPlus className="size-3.5" />} onClick={() => setCategoryOpen((value) => !value)}>
                         
                         {t("分类")}
