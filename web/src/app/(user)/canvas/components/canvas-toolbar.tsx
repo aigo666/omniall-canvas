@@ -1,5 +1,5 @@
 import type { CSSProperties, MouseEvent as ReactMouseEvent, ReactNode, RefObject } from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, Segmented, Switch } from "antd";
 import { CircleDot, Eraser, FolderOpen, Globe2, Grid2x2, Hand, Image as ImageIcon, Info, Layers3, Library, MousePointer2, Music2, Palette, Redo2, Settings2, Square, Trash2, Type, Undo2, Upload, Video } from "lucide-react";
 
@@ -25,6 +25,7 @@ export function CanvasToolbar({
     onUndo,
     onRedo,
     onUpload,
+    onAnonymousUpload,
     onDelete,
     onClear,
     onCanvasToolChange,
@@ -49,6 +50,7 @@ export function CanvasToolbar({
     onUndo: () => void;
     onRedo: () => void;
     onUpload: () => void;
+    onAnonymousUpload: () => void;
     onDelete: () => void;
     onClear: () => void;
     onCanvasToolChange: (tool: "select" | "pan") => void;
@@ -63,6 +65,7 @@ export function CanvasToolbar({
     const theme = canvasThemes[colorTheme];
     const [hovered, setHovered] = useState<string | null>(null);
     const [tipX, setTipX] = useState(0);
+    const [uploadOpen, setUploadOpen] = useState(false);
     const [appearanceOpen, setAppearanceOpen] = useState(false);
     const [panelX, setPanelX] = useState(0);
     const dockStyle = { background: theme.toolbar.panel, borderColor: theme.toolbar.border, color: theme.toolbar.item, boxShadow: colorTheme === "dark" ? "0 18px 45px rgba(0,0,0,.32)" : "0 16px 40px rgba(28,25,23,.12)" };
@@ -70,11 +73,21 @@ export function CanvasToolbar({
     const activeStyle = { background: theme.toolbar.activeBg, color: theme.toolbar.activeText };
     const tip = hovered ? t(toolLabel(hovered)) : "";
 
+    useEffect(() => {
+        const closePanels = (event: PointerEvent) => {
+            if (wrapRef.current?.parentElement?.contains(event.target as Node)) return;
+            setUploadOpen(false);
+            setAppearanceOpen(false);
+        };
+        document.addEventListener("pointerdown", closePanels, true);
+        return () => document.removeEventListener("pointerdown", closePanels, true);
+    }, []);
+
     return (
         <div className="pointer-events-none absolute bottom-5 z-50 flex justify-center" style={{ left: 300, right: 16 }}>
             {tip ? <DockTip label={tip} x={tipX} theme={theme} /> : null}
             <div ref={wrapRef} className="thin-scrollbar pointer-events-auto flex h-14 max-w-full items-center gap-1 overflow-x-auto rounded-xl border px-2 shadow-lg backdrop-blur [&>*]:shrink-0" style={dockStyle}>
-                <ToolbarButton id={`tool-${canvasTool}`} label={t(canvasTool === "select" ? t("选择") : t("移动"))} active hovered={hovered} activeStyle={activeStyle} hoverStyle={hoverStyle} wrapRef={wrapRef} onTipX={setTipX} onHover={setHovered} onClick={() => onCanvasToolChange(canvasTool === "select" ? "pan" : "select")}>
+                <ToolbarButton id={`tool-${canvasTool}`} label={t(canvasTool === "select" ? "选择" : "移动")} active hovered={hovered} activeStyle={activeStyle} hoverStyle={hoverStyle} wrapRef={wrapRef} onTipX={setTipX} onHover={setHovered} onClick={() => onCanvasToolChange(canvasTool === "select" ? "pan" : "select")}>
                     {canvasTool === "select" ? <MousePointer2 className="size-4.5" /> : <Hand className="size-4.5" />}
                 </ToolbarButton>
                 <ToolbarButton id="tool-undo" label={t("撤销")} disabled={!canUndo} hovered={hovered} hoverStyle={hoverStyle} wrapRef={wrapRef} onTipX={setTipX} onHover={setHovered} onClick={onUndo}>
@@ -105,7 +118,22 @@ export function CanvasToolbar({
                 <ToolbarButton id="tool-config" label={t("生成配置")} hovered={hovered} hoverStyle={hoverStyle} wrapRef={wrapRef} onTipX={setTipX} onHover={setHovered} onClick={onAddConfig}>
                     <Settings2 className="size-4.5" />
                 </ToolbarButton>
-                <ToolbarButton id="tool-upload" label={t("上传素材")} hovered={hovered} hoverStyle={hoverStyle} wrapRef={wrapRef} onTipX={setTipX} onHover={setHovered} onClick={onUpload}>
+                <ToolbarButton
+                    id="tool-upload"
+                    label={t("上传素材")}
+                    active={uploadOpen}
+                    hovered={hovered}
+                    activeStyle={activeStyle}
+                    hoverStyle={hoverStyle}
+                    wrapRef={wrapRef}
+                    onTipX={setTipX}
+                    onHover={setHovered}
+                    onClick={(event) => {
+                        setPanelX(getTipX(wrapRef.current, event.currentTarget));
+                        setAppearanceOpen(false);
+                        setUploadOpen((value) => !value);
+                    }}
+                >
                     <Upload className="size-4.5" />
                 </ToolbarButton>
                 <Divider theme={theme} />
@@ -127,6 +155,7 @@ export function CanvasToolbar({
                     onHover={setHovered}
                     onClick={(event) => {
                         setPanelX(getTipX(wrapRef.current, event.currentTarget));
+                        setUploadOpen(false);
                         setAppearanceOpen((value) => !value);
                     }}
                 >
@@ -145,6 +174,45 @@ export function CanvasToolbar({
                     <Eraser className="size-4.5" />
                 </ToolbarButton>
             </div>
+
+            {uploadOpen ? (
+                <div
+                    className="pointer-events-auto absolute bottom-[72px] z-30 w-37 -translate-x-1/2 rounded-xl border p-2.5 shadow-xl backdrop-blur"
+                    style={{ left: panelX || "50%", background: theme.toolbar.panel, borderColor: theme.toolbar.border, color: theme.toolbar.item }}
+                >
+                    <div className="px-1 pb-2 text-sm font-medium opacity-65">{t("上传素材")}</div>
+                    <div className="grid gap-1">
+                        <button
+                            type="button"
+                            className="flex h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-sm transition-colors"
+                            style={{ color: theme.toolbar.item }}
+                            onMouseEnter={(event) => { event.currentTarget.style.background = theme.toolbar.itemHover; }}
+                            onMouseLeave={(event) => { event.currentTarget.style.background = "transparent"; }}
+                            onClick={() => {
+                                setUploadOpen(false);
+                                onUpload();
+                            }}
+                        >
+                            <Upload className="size-4" />
+                            {t("本地上传")}
+                        </button>
+                        <button
+                            type="button"
+                            className="flex h-9 w-full items-center gap-2 rounded-lg px-2 text-left text-sm transition-colors"
+                            style={{ color: theme.toolbar.item }}
+                            onMouseEnter={(event) => { event.currentTarget.style.background = theme.toolbar.itemHover; }}
+                            onMouseLeave={(event) => { event.currentTarget.style.background = "transparent"; }}
+                            onClick={() => {
+                                setUploadOpen(false);
+                                onAnonymousUpload();
+                            }}
+                        >
+                            <Upload className="size-4" />
+                            {t("匿名公网上传")}
+                        </button>
+                    </div>
+                </div>
+            ) : null}
 
             {appearanceOpen ? (
                 <div
@@ -260,23 +328,23 @@ function DockTip({ label, x, theme }: { label: string; x: number; theme: CanvasT
 }
 
 function toolLabel(id: string) {
-    if (id === "tool-select") return t("选择");
-    if (id === "tool-pan") return t("移动");
-    if (id === "tool-undo") return t("撤销");
-    if (id === "tool-redo") return t("重做");
-    if (id === "tool-text") return t("文本");
-    if (id === "tool-image") return t("图片");
-    if (id === "tool-video") return t("视频");
-    if (id === "tool-audio") return t("音频");
-    if (id === "tool-panorama") return t("全景图");
-    if (id === "tool-director") return t("导演台");
-    if (id === "tool-config") return t("生成配置");
-    if (id === "tool-upload") return t("上传素材");
-    if (id === "tool-library") return t("素材库");
-    if (id === "tool-assets") return t("我的素材");
-    if (id === "tool-style") return t("画布外观");
-    if (id === "tool-delete") return t("删除选中");
-    if (id === "tool-clear") return t("清空画布");
+    if (id === "tool-select") return "选择";
+    if (id === "tool-pan") return "移动";
+    if (id === "tool-undo") return "撤销";
+    if (id === "tool-redo") return "重做";
+    if (id === "tool-text") return "文本";
+    if (id === "tool-image") return "图片";
+    if (id === "tool-video") return "视频";
+    if (id === "tool-audio") return "音频";
+    if (id === "tool-panorama") return "全景图";
+    if (id === "tool-director") return "导演台";
+    if (id === "tool-config") return "生成配置";
+    if (id === "tool-upload") return "上传素材";
+    if (id === "tool-library") return "素材库";
+    if (id === "tool-assets") return "我的素材";
+    if (id === "tool-style") return "画布外观";
+    if (id === "tool-delete") return "删除选中";
+    if (id === "tool-clear") return "清空画布";
     return "";
 }
 
