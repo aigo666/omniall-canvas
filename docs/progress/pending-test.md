@@ -5,6 +5,13 @@ description: 当前版本已实现但仍需人工验证的变更项
 
 # 待测试
 
+- 已 cherry-pick 上游必须项（MySQL/任务、S3 COS-OSS + `bucketInHost`、匿名公网临时上传 7 天、Gemini 比例/分辨率与思考图过滤、Grok 视频参考图保留 URL、素材筛选、视频时长滑杆、WebDAV 特殊字符路径）。分支 `sync/upstream-must-have`，版本号仍为 v0.8.2，未整包 merge 上游
+- 管理后台 / 用户配置里 S3 可切换「路径 / 子域名」；腾讯云 COS、阿里云 OSS 上传与公开访问正常
+- 画布工具栏「上传素材」可展开本地上传 / 匿名公网上传；我的素材创建也可匿名上传，返回的公网链约 7 天后失效
+- Gemini 官方渠道生图时比例与分辨率应生效；带 thinking 的模型不应把思考图当成正式结果入库
+- Grok2API 视频参考图应保留 URL，不再强制整图转 Base64
+- MySQL 环境下大内容图片/音频任务创建与轮询不再卡住；后台 AI 日志重置筛选条件生效
+- 素材弹窗可按分类/标签筛选；视频参数面板时长为滑杆且可独立输入数值；工具栏仍保留「素材库」入口
 - 3D 导演台顶栏已去掉 GitHub 图标按钮；从画布打开导演台后不应再看到 GitHub 入口。用户端提示词接口不再返回 `githubUrl`，版本检查不再请求外部仓库
 - 桌面端已重新打包为 `v0.8.2`（含去掉 GitHub 入口的导演台）：`desktop/dist/OmniAll Canvas-0.8.2.dmg`、`OmniAll Canvas Setup 0.8.2.exe`，并已同步到 `web/public/downloads/` 与 xgapi `web/default/public/downloads/`。安装包不再内嵌 downloads，体积约 Mac 133MB / Win 111MB。安装后关于页/版本应为 0.8.2，Agent 插件区含 Cursor（连接后可「开始创作」）
 - 已合并上游最新提交：生图工作台可对选中图片做局部重绘，并保留当前模型、渠道、画质和尺寸；生图、视频工作台勾选结果后可批量下载。视频任务轮询在切换账号时会取消旧请求，列表刷新不会把进行中的轮询一起取消。参数转译和 ComfyUI 不再把本地参考视频的完整 Base64 写入记录
