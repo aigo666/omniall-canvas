@@ -82,6 +82,7 @@ const QUICK_ENTRIES: QuickEntry[] = [
     },
     { key: "image", get label() { return t("生图工作台"); }, icon: ImagePlus, href: "/image", tileClass: "bg-violet-500/15 text-violet-600 dark:text-violet-400", borderClass: "border-violet-500/25 hover:border-violet-500/60" },
     { key: "video", get label() { return t("视频创作台"); }, icon: Video, href: "/video", tileClass: "bg-sky-500/15 text-sky-600 dark:text-sky-400", borderClass: "border-sky-500/25 hover:border-sky-500/60" },
+    { key: "recreate", get label() { return t("复刻工作室"); }, icon: Clapperboard, href: "/recreate", tileClass: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400", borderClass: "border-indigo-500/25 hover:border-indigo-500/60" },
     { key: "workflows", get label() { return t("创意工作流"); }, icon: Workflow, href: "/workflows", tileClass: "bg-rose-500/15 text-rose-600 dark:text-rose-400", borderClass: "border-rose-500/25 hover:border-rose-500/60" },
 ];
 

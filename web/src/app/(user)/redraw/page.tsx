@@ -550,7 +550,9 @@ export default function RedrawPage() {
                                         type="button"
                                         className={cn(
                                             "h-7 rounded-full px-3 text-xs transition",
-                                            filter === key ? "bg-stone-950 text-white dark:bg-white dark:text-stone-950" : "text-stone-500 hover:text-stone-950 dark:hover:text-white",
+                                            filter === key
+                                                ? "bg-stone-950 !text-white dark:bg-white dark:!text-stone-950"
+                                                : "text-stone-500 hover:text-stone-950 dark:text-stone-400 dark:hover:text-white",
                                         )}
                                         onClick={() => setFilter(key)}
                                     >

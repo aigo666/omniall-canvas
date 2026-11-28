@@ -1,4 +1,4 @@
-import { FileText, FolderOpen, House, ImagePlus, Images, LayoutGrid, Music2, Sparkles, Video, type LucideIcon } from "lucide-react";
+import { Clapperboard, FileText, FolderOpen, House, ImagePlus, Images, LayoutGrid, Music2, Sparkles, Video, type LucideIcon } from "lucide-react";
 
 export const workbenchTools = [
     {
@@ -10,6 +10,11 @@ export const workbenchTools = [
         slug: "video",
         label: "视频创作台",
         icon: Video,
+    },
+    {
+        slug: "recreate",
+        label: "复刻工作室",
+        icon: Clapperboard,
     },
     {
         slug: "music",
