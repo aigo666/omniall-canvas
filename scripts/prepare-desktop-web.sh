@@ -45,8 +45,14 @@ rsync -a --delete "$STANDALONE_WEB_DIR/" "$TARGET/"
 mkdir -p "$TARGET/.next"
 rm -rf "$TARGET/.next/static"
 rsync -a "$WEB_DIR/.next/static/" "$TARGET/.next/static/"
+echo "==> Bundling homepage prompt covers for offline load"
+if ! node "$ROOT_DIR/scripts/prepare-home-prompt-covers.mjs"; then
+  echo "warning: failed to refresh home prompt covers; keeping existing public/home-prompts if any" >&2
+fi
+
 rm -rf "$TARGET/public"
 # 桌面端不需要把安装包再打进 App（体积大，且会干扰 electron-builder 签名/挂载）
+# home-prompts 随 public 一并打入安装包，首页封面走本地路径
 rsync -a --exclude 'downloads/' "$WEB_DIR/public/" "$TARGET/public/"
 
 if [[ ! -f "$TARGET/server.js" ]]; then

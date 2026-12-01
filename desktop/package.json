@@ -1,7 +1,7 @@
 {
   "name": "omniall-canvas-desktop",
   "productName": "OmniAll Canvas",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "private": true,
   "description": "OmniAll Canvas desktop client — local UI, remote API",
   "main": "src/main.cjs",

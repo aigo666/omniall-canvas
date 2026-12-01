@@ -1,6 +1,8 @@
 # OmniAll Canvas 桌面客户端
 
-本地安装包：内嵌 Next 前端进程和画布 Agent（默认 `127.0.0.1:3210`），通过 `config.json` 的 `apiBaseUrl` 请求远程（或本机）Go API。  
+本地安装包：内嵌 Next 前端进程和画布 Agent（默认 `127.0.0.1:3210`），通过 `config.json` 的 `apiBaseUrl` 请求远程（或本机）Go API。
+
+启动时 Agent 与 Web 并行拉起，窗口只等待 Web；Agent 失败会降级提示，不阻止打开界面。首页精选封面随 `prepare-desktop-web.sh` 打进 `public/home-prompts/`，运行时走本地文件。  
 打开 App 时会一起启动前端与 Agent；退出时一并停止。Cursor / Codex「连接」可直接使用本机 Agent。
 
 ## 测试打包（指向本机已启动的后端）

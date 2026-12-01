@@ -109,7 +109,12 @@ function spawnNodeProcess(entry, cwd, env, label) {
 function startWebServer(config) {
   const entry = webServerEntry();
   const cwd = path.dirname(entry);
-  const agentEntry = agentServerEntry();
+  let agentEntry = "";
+  try {
+    agentEntry = agentServerEntry();
+  } catch (error) {
+    debugLog(`web start without bundled agent: ${error instanceof Error ? error.message : String(error)}`);
+  }
   debugLog(`starting web server entry=${entry} cwd=${cwd} api=${config.apiBaseUrl} port=${config.port}`);
   const env = {
     ...process.env,
@@ -118,7 +123,7 @@ function startWebServer(config) {
     HOSTNAME: config.host,
     PORT: String(config.port),
     API_BASE_URL: config.apiBaseUrl,
-    CANVAS_AGENT_ENTRY: agentEntry,
+    ...(agentEntry ? { CANVAS_AGENT_ENTRY: agentEntry } : {}),
   };
   delete env.ELECTRON_NO_ASAR;
   webProcess = spawnNodeProcess(entry, cwd, env, "web");
@@ -166,9 +171,29 @@ async function startAgentServer(config) {
     debugLog(`agent process exit code=${code} signal=${signal || "-"}`);
     agentProcess = null;
     if (!shuttingDown) {
-      dialog.showErrorBox("画布 Agent 退出", `本地画布 Agent 已退出 (code=${code}, signal=${signal || "-"})\n日志: ${debugLogPath}`);
+      dialog.showMessageBox({
+        type: "warning",
+        title: "画布 Agent 已退出",
+        message: "本地画布 Agent 已退出，Cursor / Codex 连接暂不可用",
+        detail: `code=${code}, signal=${signal || "-"}\n日志: ${debugLogPath}`,
+        buttons: ["知道了"],
+      }).catch(() => {});
     }
   });
+}
+
+function warnAgentUnavailable(error) {
+  const detail = `${error instanceof Error ? error.message : String(error)}\n\n界面仍可正常使用；Cursor / Codex 需要本地 Agent。\n请确认 resources/agent 已打包，或检查 3210 端口是否被占用。\n日志: ${debugLogPath}`;
+  debugLog(`agent unavailable: ${error instanceof Error ? error.message : String(error)}`);
+  dialog
+    .showMessageBox({
+      type: "warning",
+      title: "画布 Agent 未就绪",
+      message: "本地画布 Agent 启动失败，已降级继续打开应用",
+      detail,
+      buttons: ["知道了"],
+    })
+    .catch(() => {});
 }
 
 function createWindow(config) {
@@ -205,24 +230,37 @@ async function bootstrap() {
   debugLog(`bootstrap packaged=${app.isPackaged} execPath=${process.execPath} resources=${resourcesRoot()}`);
   const config = readConfig();
   debugLog(`config=${JSON.stringify(config)}`);
+
+  const agentHealth = `http://127.0.0.1:${config.agentPort}/config`;
+  const webHealth = `http://${config.host}:${config.port}/`;
+
+  // Agent / Web 并行启动：窗口只等 Web；Agent 失败仅降级提示，不退出。
+  const agentTask = (async () => {
+    try {
+      await startAgentServer(config);
+      await waitForHttp(agentHealth, 45000);
+      debugLog(`agent ready: ${agentHealth}`);
+      return null;
+    } catch (error) {
+      return error;
+    }
+  })();
+
   try {
-    await startAgentServer(config);
-    await waitForHttp(`http://127.0.0.1:${config.agentPort}/config`, 45000);
-    debugLog(`agent ready: http://127.0.0.1:${config.agentPort}`);
+    startWebServer(config);
   } catch (error) {
-    debugLog(`agent wait failed: ${error instanceof Error ? error.message : String(error)}`);
+    debugLog(`web start failed: ${error instanceof Error ? error.message : String(error)}`);
     dialog.showErrorBox(
-      "画布 Agent 启动失败",
-      `${error instanceof Error ? error.message : String(error)}\n\n请确认 resources/agent 已打包。\n日志: ${debugLogPath}`,
+      "启动失败",
+      `${error instanceof Error ? error.message : String(error)}\n\n请确认已打包本地前端资源。\n日志: ${debugLogPath}`,
     );
     app.quit();
     return;
   }
-  startWebServer(config);
-  const healthUrl = `http://${config.host}:${config.port}/`;
+
   try {
-    await waitForHttp(healthUrl);
-    debugLog(`web ready: ${healthUrl}`);
+    await waitForHttp(webHealth);
+    debugLog(`web ready: ${webHealth}`);
   } catch (error) {
     debugLog(`web wait failed: ${error instanceof Error ? error.message : String(error)}`);
     dialog.showErrorBox(
@@ -232,7 +270,11 @@ async function bootstrap() {
     app.quit();
     return;
   }
+
   createWindow(config);
+
+  const agentError = await agentTask;
+  if (agentError) warnAgentUnavailable(agentError);
 }
 
 function stopChild(processRef, label) {

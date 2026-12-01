@@ -256,9 +256,23 @@ export default function IndexPage() {
     const pendingAssetCountsRef = useRef<Record<InsertAssetPayload["kind"], number>>({ text: 0, image: 0, video: 0, audio: 0 });
 
     useEffect(() => {
-        void fetchPrompts({ pageSize: 12 })
-            .then((data) => setPromptShowcase(data.items))
-            .catch((error) => message.error(error instanceof Error ? error.message : t("获取提示词失败")));
+        void (async () => {
+            try {
+                // 桌面安装包会内置 /home-prompts/manifest.json，优先本地封面，避免直连 GitHub raw。
+                const localResponse = await fetch("/home-prompts/manifest.json", { cache: "force-cache" });
+                if (localResponse.ok) {
+                    const local = (await localResponse.json()) as { items?: Prompt[] };
+                    if (Array.isArray(local.items) && local.items.length > 0) {
+                        setPromptShowcase(local.items);
+                        return;
+                    }
+                }
+                const data = await fetchPrompts({ pageSize: 12 });
+                setPromptShowcase(data.items);
+            } catch (error) {
+                message.error(error instanceof Error ? error.message : t("获取提示词失败"));
+            }
+        })();
     }, [message]);
 
     const addPendingAsset = (payload: InsertAssetPayload) => {
@@ -460,7 +474,14 @@ export default function IndexPage() {
                                     }}
                                     className="group relative aspect-[4/3] cursor-pointer overflow-hidden rounded-xl border border-stone-200 bg-stone-100 text-left dark:border-white/[0.06] dark:bg-[#161616]"
                                 >
-                                    <img src={item.coverUrl} alt={item.title} className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
+                                    <span className="absolute inset-0 bg-gradient-to-br from-stone-200 to-stone-300 dark:from-[#1c1c1c] dark:to-[#111]" aria-hidden />
+                                    <img
+                                        src={item.coverUrl}
+                                        alt={item.title}
+                                        loading="lazy"
+                                        decoding="async"
+                                        className="relative z-[1] h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"
+                                    />
                                     {item.tags[0] ? (
                                         <span className="absolute left-2 top-2 inline-flex max-w-[calc(100%-1rem)] items-center gap-1 truncate rounded-md bg-black/55 px-1.5 py-0.5 text-[11px] text-white backdrop-blur">
                                             <Flame className="size-3 shrink-0 text-[#c8ff00]" />
