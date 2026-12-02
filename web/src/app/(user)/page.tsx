@@ -12,7 +12,6 @@ import { fetchPrompts, type Prompt } from "@/services/api/prompts";
 import { cn } from "@/lib/utils";
 import { uploadAssetMediaFile } from "@/services/file-storage";
 import { uploadImage } from "@/services/image-storage";
-import { HomeAquaInkBackground } from "@/components/home/home-aquaink-background";
 import { useEffectiveConfig } from "@/stores/use-config-store";
 import { AssetPickerModal } from "./canvas/components/asset-picker-modal";
 import { CanvasAssistantComposer } from "./canvas/components/canvas-assistant-composer";
@@ -387,14 +386,6 @@ export default function IndexPage() {
 
     return (
         <main className="relative h-full overflow-x-hidden overflow-y-auto bg-[#050505] text-stone-100">
-            {/* Full main-column ink bg (sidebar excluded via --app-sidebar-width). */}
-            <div
-                className="pointer-events-none fixed inset-y-0 right-0 z-0 overflow-hidden"
-                style={{ left: "var(--app-sidebar-width, 0px)" }}
-                aria-hidden
-            >
-                <HomeAquaInkBackground />
-            </div>
             <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6">
                 <section className="flex flex-col items-center pb-14 pt-[9vh]">
                     <div className="inline-flex max-w-full items-center gap-3">
@@ -415,7 +406,7 @@ export default function IndexPage() {
                         <span className="text-lime-400">{t("回车发送")}</span>
                         <span>{t("，自动新建画布并开始创作")}</span>
                     </p>
-                    <div className="mt-8 w-full max-w-[780px]" data-aquaink-ignore>
+                    <div className="mt-8 w-full max-w-[780px]">
                         <CanvasAssistantComposer
                             prompt={prompt}
                             isRunning={false}
